@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NOIR CINEMA — Private Screening & VIP Pass</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Typography: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0B0D12',
+            surface: '#141821',
+            surfaceElevated: '#1B202C',
+            crimson: {
+              DEFAULT: '#DC2626',
+              hover: '#B91C1C',
+              glow: 'rgba(220, 38, 38, 0.35)'
+            },
+            notice: {
+              DEFAULT: '#60A5FA',
+              muted: 'rgba(96, 165, 250, 0.12)',
+              border: 'rgba(96, 165, 250, 0.25)'
+            },
+            gold: '#F59E0B'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle scrollbar & native feel */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0D12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262C3A;
+      border-radius: 9999px;
+    }
+
+    /* Native date & time picker dark theme visibility */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(180deg);
+      cursor: pointer;
+    }
+
+    /* Cinema action button styling */
+    .btn-crimson {
+      background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
+      box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-crimson:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 10px 24px -4px rgba(220, 38, 38, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-crimson:active {
+      transform: scale(0.975);
+    }
+
+    /* Subtle glass card */
+    .glass-card {
+      background: linear-gradient(180deg, rgba(24, 29, 40, 0.92) 0%, rgba(18, 22, 31, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Ticket perforation cutouts */
+    .ticket-notch-left,
+    .ticket-notch-right {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background-color: #0B0D12;
+      border-radius: 9999px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ticket-notch-left {
+      left: -13px;
+    }
+    .ticket-notch-right {
+      right: -13px;
+    }
+
+    /* Smooth view transitions */
+    .view-panel {
+      animation: fadeSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="bg-[radial-gradient(ellipse_at_top,_#321016_0%,_#090b11_42%,_#030407_100%)] text-slate-100 font-sans antialiased min-h-screen flex justify-center selection:bg-crimson selection:text-white">
+
+  <!-- Mobile App Shell (430px max width on desktop, full-bleed on mobile) -->
+  <div id="appShell" class="w-full max-w-[520px] bg-obsidian min-h-screen sm:min-h-[840px] sm:my-4 sm:rounded-[34px] sm:border sm:border-white/10 shadow-[0_25px_70px_rgba(0,0,0,0.85)] flex flex-col relative overflow-hidden transition-all duration-300">
+
+    <!-- Ambient Top Spotlight Glow -->
+    <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[360px] h-[220px] rounded-full bg-red-600/10 blur-[70px]"></div>
+
+    <!-- Non-Blocking Toast Notification -->
+    <div id="toastBanner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[380px] w-11/12 bg-surfaceElevated/95 backdrop-blur-md border border-white/15 text-slate-100 text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 transition-all">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span id="toastMessage">Updated successfully</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TOP NAVIGATION BAR                                        -->
+    <!-- ========================================================= -->
+    <header class="px-5 pt-5 pb-3.5 flex items-center justify-between border-b border-white/[0.07] relative z-10">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('view-home')">
+        <div class="w-8 h-8 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-gold">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-notice block leading-none">Private Suite</span>
+          <h1 class="text-sm font-extrabold tracking-tight text-white mt-0.5">NOIR CINEMA</h1>
+        </div>
+      </div>
+
+      <!-- Red Action Button: Owner -->
+      <button onclick="openOwnerModal()" class="btn-crimson text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 tracking-wide">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        Owner
+      </button>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: MAIN HOME SCREEN                                  -->
+    <!-- ========================================================= -->
+    <main id="view-home" class="view-panel flex-1 flex flex-col px-5 pt-4 pb-7 space-y-5 relative z-10">
+
+      <!-- Hero Movie Card -->
+      <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-4 ring-1 ring-white/[0.03]">
+        <!-- Poster Container with Fallback SVG -->
+        <div class="relative w-full aspect-[16/11] rounded-2xl overflow-hidden bg-[#0E1118] border border-white/10 group">
+          <img
+            id="homeMoviePoster"
+            src=""
+            alt="Featured Screening Poster"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02] hidden"
+          />
+          <!-- Custom SVG Cinema Fallback Poster -->
+          <div id="posterSvgFallback" class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#161B26] via-[#0E121A] to-[#1A1116]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-white/20 mb-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+            </svg>
+            <span class="text-[11px] font-mono uppercase tracking-[0.18em] text-notice">Featured Screening</span>
+            <p id="fallbackPosterTitle" class="text-base font-extrabold text-white/90 mt-1 line-clamp-2">Dune: Part Two — IMAX Edition</p>
+          </div>
+
+          <!-- Subtle Bottom Gradient Vignette -->
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+          <span class="absolute bottom-2.5 left-3 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md border border-white/10 text-slate-200">
+            Now Showing
+          </span>
+        </div>
+
+        <!-- Movie Title & Description Block -->
+        <div class="space-y-1.5 px-0.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-notice"></span>
+            <span class="text-[11px] font-mono uppercase tracking-[0.14em] text-notice font-semibold">Movie Name</span>
+          </div>
+          <h2 id="homeMovieName" class="text-[21px] font-extrabold text-white tracking-tight leading-snug">
+            Dune: Part Two — IMAX Edition
+          </h2>
+          <p id="homeMovieDescription" class="text-xs text-slate-400 leading-relaxed">
+            Choose your name and reserve your VIP seat.
+          </p>
+        </div>
+
+        <!-- Owner voice announcement (shown when a recording is available) -->
+        <div id="homeVoiceAnnouncement" class="hidden rounded-2xl bg-[#0E1118] border border-white/10 p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-[10px] font-mono uppercase tracking-[0.15em] text-notice font-bold">Owner Voice Message</span>
+          </div>
+          <audio id="homeVoicePlayer" controls class="w-full h-9"></audio>
+        </div>
+
+        <!-- YouTube Trailer Cover Card: shown in the former trailer-preview position -->
+        <button id="homeYoutubeTrailerBtn" type="button" onclick="openYoutubeTrailer()" class="hidden w-full text-left rounded-2xl overflow-hidden border border-red-500/30 bg-[#0E1118] shadow-lg shadow-black/30 group">
+          <div class="relative aspect-video bg-gradient-to-br from-[#241116] via-[#10131b] to-black">
+            <img id="homeYoutubeTrailerCover" src="" alt="YouTube trailer cover" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition"></div>
+            <div class="absolute inset-0 flex flex-col items-center justify-center gap-2">
+              <span class="w-14 h-14 rounded-2xl bg-red-600 flex items-center justify-center shadow-xl shadow-black/50 border border-white/20">
+                <svg viewBox="0 0 24 24" class="w-7 h-7 text-white" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </span>
+              <span class="text-xs font-extrabold uppercase tracking-[0.18em] text-white drop-shadow-lg">Watch Trailer on YouTube</span>
+            </div>
+            <span class="absolute top-3 left-3 rounded-md bg-red-600 px-2 py-1 text-[9px] font-extrabold tracking-widest text-white">YOUTUBE TRAILER</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-3.5 py-3">
+            <span class="text-xs font-bold text-white">▶ Watch Trailer</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-red-300">Open in YouTube ↗</span>
+          </div>
+        </button>
+
+        <!-- Full Movie Button (Appears automatically when Owner uploads a Full Movie file) -->
+        <div id="fullMovieHomeCard" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/15 via-red-600/15 to-amber-500/15 border border-gold/30 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-gold font-bold flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+              Full Feature Ready
+            </span>
+            <span id="homeMovieFileNameBadge" class="text-[10px] font-mono text-slate-300 truncate max-w-[180px]">Movie.mp4</span>
+          </div>
+          <button onclick="openVideoModal('fullMovie')" class="w-full bg-gold hover:bg-amber-400 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-amber-500/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            Watch Full Movie
+          </button>
+        </div>
+
+        <!-- Date & Time Metadata Pills -->
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+          <div class="bg-[#0E1118] border border-white/[0.07] rounded-2xl p-3">
+            <span class="text-[10px] font-mono uppercase tracking-[0.15em] text-notice font-semibold block">Date</span>
+            <p id="homeMovieDate" class="text-sm font-bold text-white font-mono mt-1">24 Dec 2026</p>
+          </div>
+          <div class="bg-[#0E1118] border border-white/[0.07] rounded-2xl p-3">
+            <span class="text-[10px] font-mono uppercase tracking-[0.15em] text-notice font-semibold block">Time</span>
+            <p id="homeMovieTime" class="text-sm font-bold text-white font-mono mt-1">08:00 PM</p>
+          </div>
+        </div>
+
+        <!-- Venue / Location Pill -->
+        <div class="bg-[#0E1118] border border-white/[0.07] rounded-2xl p-3 flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-xl bg-crimson/15 border border-crimson/30 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <span class="text-[10px] font-mono uppercase tracking-[0.15em] text-notice font-semibold block">Venue / Location</span>
+            <p id="homeMovieLocation" class="text-xs font-bold text-slate-200 mt-0.5 leading-relaxed">
+              No. 3, Vinayahapuram, Kilinochchi, Kalsan's House
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary CTA: Select Your Name (Red Action Button) -->
+        <button onclick="navigateTo('view-roster')" class="btn-crimson w-full text-white font-extrabold text-[15px] py-4 px-5 rounded-2xl flex items-center justify-center gap-2.5 tracking-wide">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+          Select Your Name
+        </button>
+      </section>
+
+      <!-- Fixed Cinema Specifications Card ("More" — Blue Notice Styling) -->
+      <section class="rounded-3xl bg-notice-muted border border-notice-border p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono uppercase tracking-[0.16em] text-notice font-bold flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            More • Theater Specifications
+          </span>
+          <span class="text-[10px] font-mono text-notice/80 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-400/20">VIP PASS</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <div class="flex items-center justify-between bg-[#0D131F]/80 border border-blue-400/15 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs font-semibold text-notice">2440 pixels (VIP) Screen</span>
+            <span class="text-[10px] font-mono font-bold text-blue-300/80">ULTRA HD</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#0D131F]/80 border border-blue-400/15 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs font-semibold text-notice">7.1 Dolby Atmos Audio</span>
+            <span class="text-[10px] font-mono font-bold text-blue-300/80">SURROUND</span>
+          </div>
+          <button type="button" onclick="showToast('Please contact the event owner about free VIP passes.')" class="w-full flex items-center justify-between bg-[#0D131F]/80 hover:bg-[#131C2E] border border-blue-400/15 rounded-xl px-3.5 py-2.5 transition">
+            <span class="text-xs font-semibold text-notice">Free Tickets</span>
+            <span class="text-[10px] font-mono font-bold text-emerald-400">INVITE ONLY</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: GUEST ROSTER ("SELECT YOUR NAME")                 -->
+    <!-- ========================================================= -->
+    <section id="view-roster" class="view-panel hidden flex-1 flex flex-col px-5 pt-4 pb-7 space-y-4 relative z-10">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="rosterSubtitle" class="text-[10px] font-mono uppercase tracking-[0.16em] text-notice font-semibold block">Guest List • 10 VIP Seats</span>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">Select Your Name</h2>
+        </div>
+        <button onclick="navigateTo('view-home')" class="btn-crimson text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+          Back
+        </button>
+      </div>
+
+      <p class="text-xs text-notice bg-notice-muted border border-notice-border rounded-2xl px-3.5 py-2.5 leading-relaxed">
+        Tap your name below to reserve your assigned seat and generate your downloadable VIP e-ticket. Already booked seats are locked.
+      </p>
+
+      <!-- Dynamic Guest Roster Items -->
+      <div id="guestRosterList" class="space-y-2.5">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: PERFORATED DIGITAL E-TICKET & TRAILER CTA         -->
+    <!-- ========================================================= -->
+    <section id="view-ticket" class="view-panel hidden flex-1 flex flex-col px-5 pt-4 pb-7 space-y-5 relative z-10">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-notice font-semibold block">Confirmed Pass</span>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">Your VIP Ticket</h2>
+        </div>
+        <button onclick="navigateTo('view-roster')" class="btn-crimson text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+          All Guests
+        </button>
+      </div>
+
+      <!-- Realistic Perforated Cinema E-Ticket -->
+      <div class="glass-card rounded-3xl overflow-hidden relative">
+        <!-- Top Gold/Crimson Accent Strip -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-crimson via-gold to-crimson"></div>
+
+        <!-- Upper Section: Movie & Guest Details -->
+        <div class="p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-notice font-semibold block">Admit One • Free VIP Pass</span>
+              <h3 id="ticketMovieTitle" class="text-lg font-extrabold text-white mt-1 leading-snug">Dune: Part Two — IMAX Edition</h3>
+            </div>
+            <div class="shrink-0 bg-crimson/15 border border-crimson/40 rounded-2xl px-3 py-2 text-center">
+              <span class="text-[9px] font-mono uppercase tracking-widest text-red-300 block">Seat</span>
+              <span id="ticketSeatBadge" class="text-base font-mono font-extrabold text-white">01</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+            <div class="bg-[#0B0D12]/80 border border-white/[0.06] rounded-2xl p-3">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-notice block">Guest Name</span>
+              <p id="ticketGuestName" class="text-sm font-extrabold text-white mt-0.5 truncate">Pirimathiy</p>
+            </div>
+            <div class="bg-[#0B0D12]/80 border border-white/[0.06] rounded-2xl p-3">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-notice block">Seat Number</span>
+              <p id="ticketSeatLabel" class="text-sm font-mono font-extrabold text-gold mt-0.5">Seat No - 1</p>
+            </div>
+            <div class="bg-[#0B0D12]/80 border border-white/[0.06] rounded-2xl p-3">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-notice block">Date</span>
+              <p id="ticketDate" class="text-xs font-mono font-bold text-slate-200 mt-0.5">24 Dec 2026</p>
+            </div>
+            <div class="bg-[#0B0D12]/80 border border-white/[0.06] rounded-2xl p-3">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-notice block">Time</span>
+              <p id="ticketTime" class="text-xs font-mono font-bold text-slate-200 mt-0.5">08:00 PM</p>
+            </div>
+          </div>
+
+          <!-- Venue / Location Box on Ticket -->
+          <div class="bg-[#0B0D12]/80 border border-white/[0.06] rounded-2xl p-3">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-notice block">Venue / Location</span>
+            <p id="ticketLocation" class="text-xs font-semibold text-slate-200 mt-0.5 leading-snug">
+              No. 3, Vinayahapuram, Kilinochchi, Kalsan's House
+            </p>
+          </div>
+        </div>
+
+        <!-- Perforated Tear Line Divider -->
+        <div class="relative flex items-center justify-center my-1">
+          <div class="ticket-notch-left"></div>
+          <div class="w-full border-t-2 border-dashed border-white/15 mx-4"></div>
+          <div class="ticket-notch-right"></div>
+        </div>
+
+        <!-- Lower Section: Specs & Barcode Visual -->
+        <div class="px-5 pt-3 pb-5 space-y-3">
+          <div class="flex items-center justify-between text-[10px] font-mono text-notice">
+            <span>2440p VIP SCREEN</span>
+            <span>•</span>
+            <span>7.1 DOLBY ATMOS</span>
+          </div>
+
+          <!-- Realistic Vector Cinema Barcode -->
+          <div class="bg-white rounded-xl p-2.5 flex flex-col items-center">
+            <svg class="w-full h-10 text-slate-950" viewBox="0 0 260 40" preserveAspectRatio="none" fill="currentColor">
+              <rect x="4" y="0" width="3" height="40"/><rect x="10" y="0" width="1" height="40"/><rect x="14" y="0" width="4" height="40"/>
+              <rect x="22" y="0" width="2" height="40"/><rect x="28" y="0" width="5" height="40"/><rect x="36" y="0" width="1" height="40"/>
+              <rect x="41" y="0" width="3" height="40"/><rect x="48" y="0" width="2" height="40"/><rect x="54" y="0" width="4" height="40"/>
+              <rect x="62" y="0" width="1" height="40"/><rect x="67" y="0" width="3" height="40"/><rect x="74" y="0" width="5" height="40"/>
+              <rect x="83" y="0" width="2" height="40"/><rect x="88" y="0" width="1" height="40"/><rect x="93" y="0" width="4" height="40"/>
+              <rect x="101" y="0" width="2" height="40"/><rect x="107" y="0" width="3" height="40"/><rect x="114" y="0" width="5" height="40"/>
+              <rect x="123" y="0" width="1" height="40"/><rect x="128" y="0" width="3" height="40"/><rect x="135" y="0" width="2" height="40"/>
+              <rect x="141" y="0" width="4" height="40"/><rect x="149" y="0" width="1" height="40"/><rect x="154" y="0" width="5" height="40"/>
+              <rect x="163" y="0" width="2" height="40"/><rect x="169" y="0" width="3" height="40"/><rect x="176" y="0" width="1" height="40"/>
+              <rect x="181" y="0" width="4" height="40"/><rect x="189" y="0" width="2" height="40"/><rect x="195" y="0" width="3" height="40"/>
+              <rect x="202" y="0" width="5" height="40"/><rect x="211" y="0" width="1" height="40"/><rect x="216" y="0" width="3" height="40"/>
+              <rect x="223" y="0" width="2" height="40"/><rect x="229" y="0" width="4" height="40"/><rect x="237" y="0" width="1" height="40"/>
+              <rect x="242" y="0" width="3" height="40"/><rect x="249" y="0" width="4" height="40"/>
+            </svg>
+            <span id="ticketSerialCode" class="text-[10px] font-mono font-bold tracking-[0.28em] text-slate-900 mt-1">VIP-PASS-001-2026</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ticket Action Buttons (Red Action Buttons) -->
+      <div class="space-y-2.5 pt-1">
+        <button onclick="downloadTicketJPG()" class="btn-crimson w-full text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Download JPG Ticket
+        </button>
+
+        <button onclick="navigateTo('view-home')" class="w-full bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-slate-300 font-semibold text-xs py-3 rounded-2xl transition">
+          Return to Screening Home
+        </button>
+      </div>
+
+      <!-- Offscreen Canvas for Print-Ready JPG Generation -->
+      <canvas id="ticketExportCanvas" class="hidden"></canvas>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: OWNER MANAGEMENT CONSOLE & BOOKING RECORDS        -->
+    <!-- ========================================================= -->
+    <section id="view-owner-panel" class="view-panel hidden flex-1 flex flex-col px-5 pt-4 pb-8 space-y-5 relative z-10">
+      <div class="flex items-center justify-between border-b border-white/[0.07] pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-[0.16em] text-gold font-semibold block">Authenticated Access</span>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">Owner Console</h2>
+        </div>
+        <button onclick="navigateTo('view-home')" class="btn-crimson text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+          Done
+        </button>
+      </div>
+
+      <p class="text-xs text-notice bg-notice-muted border border-notice-border rounded-2xl px-3.5 py-2.5 leading-relaxed">
+        Manage movie details, upload cover art, trailer &amp; full movie videos, customize the guest seating list, and inspect live booking records.
+      </p>
+
+      <!-- SECTION A: MOVIE & VENUE DETAILS -->
+      <div class="space-y-3.5">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+          <h3 class="text-xs font-mono uppercase tracking-[0.16em] text-gold font-bold">Movie &amp; Venue Details</h3>
+        </div>
+
+        <!-- Movie Name -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Movie Name</label>
+          <input type="text" id="ownerInputName" placeholder="Your Movie Name" class="w-full bg-surface border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-crimson transition" />
+        </div>
+
+        <!-- Date & Time (Native Pickers) -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Movie Date</label>
+            <input type="date" id="ownerInputDate" class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2.5 text-xs font-mono font-semibold text-white focus:outline-none focus:border-crimson transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Movie Time</label>
+            <input type="time" id="ownerInputTime" class="w-full bg-surface border border-white/10 rounded-xl px-3 py-2.5 text-xs font-mono font-semibold text-white focus:outline-none focus:border-crimson transition" />
+          </div>
+        </div>
+
+        <!-- Movie Location / Venue -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Movie Location / Venue</label>
+          <input type="text" id="ownerInputLocation" placeholder="No. 3, Vinayahapuram, Kilinochchi, Kalsan's House" class="w-full bg-surface border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-crimson transition" />
+        </div>
+
+        <!-- Short Description (Optional) -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Short Description (Optional)</label>
+          <textarea id="ownerInputDescription" rows="3" placeholder="Write a short movie description or announcement..." class="w-full bg-surface border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-medium text-white leading-relaxed focus:outline-none focus:border-crimson transition resize-y"></textarea>
+        </div>
+
+        <!-- Owner Voice Recording -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div>
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Voice Announcement</label>
+            <p class="text-[10px] text-slate-400 mt-1">Record a short voice message for guests. It will appear on the home screen.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="voiceRecordBtn" onclick="startVoiceRecording()" class="btn-crimson text-white text-xs font-bold py-3 rounded-xl">● Record Voice</button>
+            <button type="button" id="voiceStopBtn" onclick="stopVoiceRecording()" disabled class="bg-white/[0.06] border border-white/10 text-slate-400 text-xs font-bold py-3 rounded-xl disabled:opacity-40">Stop Recording</button>
+          </div>
+          <p id="voiceRecordStatus" class="text-[10px] font-mono text-slate-400">No voice recording yet.</p>
+          <audio id="ownerVoicePreview" controls class="hidden w-full h-9"></audio>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="voiceDeleteBtn" onclick="deleteVoiceRecording()" class="hidden text-[10px] font-bold text-red-300 underline">Delete recording</button>
+            <a id="voiceDownloadLink" class="hidden text-[10px] font-bold text-notice underline" download="NOIR_CINEMA_Voice_Message.webm">Download recording</a>
+          </div>
+        </div>
+
+        <!-- Cover Picture (Device Upload + URL) -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold">Cover Picture</label>
+            <label class="bg-white/10 hover:bg-white/15 border border-white/15 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition">
+              Choose Image
+              <input type="file" id="coverFileInput" accept="image/*" onchange="handlePosterUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <input type="url" id="ownerInputPoster" placeholder="Or paste poster image URL (https://...)" class="w-full bg-[#0B0D12] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-crimson transition" />
+        </div>
+
+        <!-- YouTube Trailer Link + Custom Cover -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="space-y-2">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold" for="ownerInputTrailer">YouTube Trailer Link</label>
+            <input type="url" id="ownerInputTrailer" placeholder="Paste YouTube link (youtube.com/watch?v=... or youtu.be/...)" class="w-full bg-[#0B0D12] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-crimson transition" />
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold" for="trailerCoverFileInput">YouTube Trailer Cover Picture</label>
+              <label class="bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 text-red-200 text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer transition">Choose Image
+                <input type="file" id="trailerCoverFileInput" accept="image/*" onchange="handleTrailerCoverUpload(event)" class="hidden" />
+              </label>
+            </div>
+            <input type="url" id="ownerInputTrailerCover" placeholder="Or paste trailer cover image URL (https://...)" class="w-full bg-[#0B0D12] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-crimson transition" />
+            <p class="text-[10px] text-slate-400">Paste the YouTube link and choose your own cover picture. Guests will see this cover in the same place as the old trailer preview. Tapping it opens the trailer in YouTube.</p>
+            <img id="ownerTrailerCoverPreview" src="" alt="Trailer cover preview" class="hidden w-full aspect-video object-cover rounded-xl border border-white/10" />
+          </div>
+        </div>
+
+        <!-- Full Movie Video File & Display Name -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-gold font-semibold">Full Movie Video File</label>
+            <label class="bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition">
+              Upload Full Movie
+              <input type="file" id="fullMovieFileInput" accept="video/*" onchange="handleFullMovieUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <input type="text" id="ownerInputMovieFileName" placeholder="Movie file name (e.g. My Movie.mp4)" class="w-full bg-[#0B0D12] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-gold transition" />
+          <p id="fullMovieUploadIndicator" class="hidden text-[11px] font-mono text-emerald-400 truncate"></p>
+        </div>
+
+        <!-- Editable Booking Name List -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold">Booking Name List (1 per line)</label>
+            <span id="ownerNameCountBadge" class="text-[10px] font-mono text-slate-300 bg-white/[0.06] px-2 py-0.5 rounded-md">10 Guests</span>
+          </div>
+          <textarea
+            id="ownerInputNames"
+            rows="7"
+            oninput="updateOwnerNameCount()"
+            placeholder="Enter one guest name per line..."
+            class="w-full bg-[#0B0D12] border border-white/10 rounded-xl p-3 text-xs font-semibold text-white leading-relaxed focus:outline-none focus:border-crimson transition resize-y"
+          ></textarea>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Seat numbers are assigned automatically in list order: first name = <span class="text-white font-mono">Seat 1</span>, second = <span class="text-white font-mono">Seat 2</span>, and so on. Duplicate names are blocked.
+          </p>
+        </div>
+
+        <!-- Change Owner Password -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-mono uppercase tracking-wider text-notice font-semibold block">Change Owner Password</label>
+          <input type="password" id="ownerInputNewPin" placeholder="Leave blank to keep current password" class="w-full bg-surface border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-white focus:outline-none focus:border-crimson transition" />
+        </div>
+
+        <!-- Save & Reset Actions -->
+        <div class="pt-1 grid grid-cols-2 gap-2.5">
+          <button onclick="saveOwnerSettings()" class="btn-crimson text-white font-extrabold text-xs py-3.5 px-3 rounded-2xl">
+            Save Changes
+          </button>
+          <button onclick="requestResetDemo()" class="bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-200 font-bold text-xs py-3.5 px-3 rounded-2xl transition">
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION B: BOOKING RECORDS -->
+      <div class="border-t border-white/10 pt-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-crimson"></span>
+              <h3 class="text-xs font-mono uppercase tracking-[0.16em] text-white font-bold">Booking Records</h3>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">See who booked, their seat number, date/time &amp; timestamp.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-surface border border-white/[0.08] rounded-2xl p-3">
+          <span class="text-xs font-mono text-notice font-bold">
+            Total Booked: <b id="bookingCountBadge" class="text-white text-sm">0</b>
+          </span>
+          <div class="flex items-center gap-2">
+            <button onclick="refreshBookingsTable(true)" class="bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">
+              Refresh
+            </button>
+            <button onclick="requestClearBookings()" class="btn-crimson text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Scrollable Bookings Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[460px]">
+              <thead>
+                <tr class="bg-[#0E1118] border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-red-400">
+                  <th class="py-2.5 px-3">Name</th>
+                  <th class="py-2.5 px-2.5">Seat</th>
+                  <th class="py-2.5 px-2.5">Date</th>
+                  <th class="py-2.5 px-2.5">Time</th>
+                  <th class="py-2.5 px-3">Booked At</th>
+                </tr>
+              </thead>
+              <tbody id="bookingRecordsBody" class="divide-y divide-white/[0.06] text-xs text-slate-200">
+                <tr>
+                  <td colspan="5" class="py-6 px-4 text-center text-slate-400 font-mono text-[11px]">No bookings yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Helpful Browser Storage & Session Video Notes -->
+        <div class="rounded-2xl bg-notice-muted border border-notice-border p-3.5 space-y-2 text-[11px] text-slate-300 leading-relaxed">
+          <p><strong class="text-notice font-mono">Browser Storage:</strong> Settings and booking records are stored locally in this browser only. For live multi-device syncing, connect an online database.</p>
+          <p><strong class="text-notice font-mono">Uploaded Videos:</strong> Local trailer and full movie files play smoothly during the current browser session. Re-select local files if the page is closed.</p>
+          <p><strong class="text-notice font-mono">Owner Lock:</strong> Front-end demo PIN lock (default: <span class="font-mono text-white">1234</span>). Change it above after logging in.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: THEATER VIDEO PLAYER (TRAILER & FULL MOVIE)      -->
+    <!-- ========================================================= -->
+    <div id="videoPlayerModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-lg flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] glass-card rounded-3xl overflow-hidden border border-white/15 shadow-2xl view-panel">
+        <div class="px-4 py-3 bg-[#0E1118] border-b border-white/10 flex items-center justify-between">
+          <div class="min-w-0 pr-2">
+            <span id="modalVideoBadge" class="text-[10px] font-mono uppercase tracking-widest text-notice block">High Quality Preview</span>
+            <h3 id="modalVideoTitle" class="text-xs font-bold text-white truncate">Movie Preview</h3>
+          </div>
+          <button onclick="closeVideoModal()" class="btn-crimson text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">
+            Close
+          </button>
+        </div>
+
+        <div class="aspect-video bg-black relative flex items-center justify-center">
+          <video id="theaterVideoElement" controls playsinline preload="metadata" controlslist="nodownload" class="w-full h-full object-contain"></video>
+          <div id="noVideoPlaceholder" class="hidden p-6 text-center space-y-1">
+            <p class="text-xs font-bold text-slate-300">No video selected yet</p>
+            <p class="text-[11px] text-slate-500">Ask the owner to upload or set a video link in the Owner Console.</p>
+          </div>
+        </div>
+
+        <div class="px-4 py-2.5 bg-[#0E1118] flex items-center justify-between text-[11px] font-mono text-notice">
+          <span>1080p FULL HD VIDEO</span>
+          <span>7.1 DOLBY ATMOS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: OWNER PIN UNLOCK DIALOG                          -->
+    <!-- ========================================================= -->
+    <div id="ownerPinModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[350px] glass-card rounded-3xl p-5 border border-white/15 shadow-2xl space-y-4 view-panel">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-gold font-bold">Owner Verification</span>
+          <button onclick="closeOwnerModal()" class="text-slate-400 hover:text-white p-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div>
+          <h3 class="text-base font-extrabold text-white">Enter Owner Password</h3>
+          <p class="text-xs text-slate-400 mt-1">Unlock screening controls. First-time password: <span class="font-mono text-notice font-bold">1234</span></p>
+        </div>
+
+        <div class="space-y-2">
+          <input
+            type="password"
+            id="pinInputBox"
+            placeholder="••••"
+            onkeydown="if(event.key==='Enter') unlockOwnerConsole()"
+            class="w-full bg-[#0B0D12] border border-white/15 rounded-2xl px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.35em] text-white focus:outline-none focus:border-crimson transition"
+          />
+          <p id="pinErrorLabel" class="hidden text-xs font-semibold text-red-400 text-center">Incorrect password. Please try again.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="closeOwnerModal()" class="bg-white/[0.06] hover:bg-white/10 text-slate-300 font-semibold text-xs py-3 rounded-xl transition">
+            Cancel
+          </button>
+          <button onclick="unlockOwnerConsole()" class="btn-crimson text-white font-bold text-xs py-3 rounded-xl">
+            Login
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CUSTOM CONFIRMATION DIALOG (NO alert/confirm)    -->
+    <!-- ========================================================= -->
+    <div id="confirmActionModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[350px] glass-card rounded-3xl p-5 border border-white/15 shadow-2xl space-y-4 view-panel">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-crimson"></span>
+          <span class="text-[10px] font-mono uppercase tracking-[0.18em] text-red-400 font-bold">Confirm Action</span>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-extrabold text-white">Are you sure?</h3>
+          <p id="confirmModalDesc" class="text-xs text-slate-400 mt-1 leading-relaxed">This action cannot be undone.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="closeConfirmModal()" class="bg-white/[0.06] hover:bg-white/10 text-slate-300 font-semibold text-xs py-3 rounded-xl transition">
+            Cancel
+          </button>
+          <button id="confirmModalProceedBtn" class="btn-crimson text-white font-bold text-xs py-3 rounded-xl">
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC                                         -->
+  <!-- ========================================================= -->
+  <script>
+    const SETTINGS_STORAGE_KEY = 'noir_cinema_merged_settings_v1';
+    const BOOKINGS_STORAGE_KEY = 'noir_cinema_merged_bookings_v1';
+    const PERSIST_DB_NAME = 'noir_cinema_persistent_data';
+    const PERSIST_STORE = 'saved_data';
+
+    function openPersistentDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+        const request = indexedDB.open(PERSIST_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(PERSIST_STORE)) db.createObjectStore(PERSIST_STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function readPersistentData(key) {
+      const db = await openPersistentDB();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(PERSIST_STORE, 'readonly');
+          const req = tx.objectStore(PERSIST_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } finally { db.close(); }
+    }
+
+    async function writePersistentData(key, value) {
+      const db = await openPersistentDB();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(PERSIST_STORE, 'readwrite');
+          tx.objectStore(PERSIST_STORE).put(value, key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('Save aborted'));
+        });
+      } finally { db.close(); }
+    }
+
+    const DEFAULT_GUEST_NAMES = [
+      'Pirimathiy',
+      'Piraveena',
+      'Kayal',
+      'Aarthy',
+      'Thanu',
+      'Thachchu',
+      'Thangith',
+      'Kalsan',
+      'Liro',
+      'Tharsa'
+    ];
+
+    const DEFAULT_SETTINGS = {
+      movieName: 'Dune: Part Two — IMAX Edition',
+      date: '2026-12-24',
+      time: '20:00',
+      location: "No. 3, Vinayahapuram, Kilinochchi, Kalsan's House",
+      description: 'Choose your name and reserve your VIP seat.',
+      posterUrl: '',
+      trailerUrl: '',
+      trailerCoverUrl: '',
+      movieFileName: '',
+      names: [...DEFAULT_GUEST_NAMES],
+      ownerPassword: '1234'
+    };
+
+    let settings = { ...DEFAULT_SETTINGS, names: [...DEFAULT_GUEST_NAMES] };
+    let bookings = [];
+    let activeTicket = null;
+    let sessionTrailerBlob = null;
+    let sessionFullMovieBlob = null;
+    let voiceRecorder = null;
+    let voiceStream = null;
+    let voiceChunks = [];
+    let voiceRecordingBlob = null;
+    let voiceRecordingUrl = null;
+    let pendingConfirmCallback = null;
+
+    // Initialize Application. IndexedDB keeps larger uploaded cover images too.
+    async function initApp() {
+      try {
+        let savedSettings = null;
+        try { savedSettings = await readPersistentData('settings'); } catch (e) { console.warn('IndexedDB settings unavailable:', e); }
+        if (!savedSettings) {
+          try { savedSettings = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || 'null'); } catch (_) {}
+        }
+        if (savedSettings) {
+          settings = {
+            ...DEFAULT_SETTINGS,
+            ...savedSettings,
+            names: Array.isArray(savedSettings.names) && savedSettings.names.length ? savedSettings.names : [...DEFAULT_GUEST_NAMES]
+          };
+        }
+      } catch (e) { console.warn('Could not load saved settings:', e); }
+
+      try {
+        let savedBookings = null;
+        try { savedBookings = await readPersistentData('bookings'); } catch (e) { console.warn('IndexedDB bookings unavailable:', e); }
+        if (!savedBookings) {
+          try { savedBookings = JSON.parse(localStorage.getItem(BOOKINGS_STORAGE_KEY) || 'null'); } catch (_) {}
+        }
+        if (Array.isArray(savedBookings)) bookings = savedBookings;
+      } catch (e) { console.warn('Could not load saved bookings:', e); }
+
+      syncUI();
+      loadSavedVoiceRecording();
+    }
+
+    // Format Date Nicely for Display (YYYY-MM-DD -> 24 Dec 2026)
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return 'Date not set';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const y = parts[0];
+        const m = months[parseInt(parts[1], 10) - 1] || parts[1];
+        const d = parts[2];
+        return `${d} ${m} ${y}`;
+      }
+      return dateStr;
+    }
+
+    // Format Time Nicely for Display (20:00 -> 08:00 PM)
+    function formatDisplayTime(timeStr) {
+      if (!timeStr) return 'Time not set';
+      const match = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+      if (match) {
+        let hour = parseInt(match[1], 10);
+        const min = match[2];
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        return `${String(hour).padStart(2, '0')}:${min} ${ampm}`;
+      }
+      return timeStr;
+    }
+
+    // Escape HTML for safe table rendering
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    // Save settings to IndexedDB (larger capacity) plus localStorage fallback.
+    async function persistSettings() {
+      let saved = false;
+      try { await writePersistentData('settings', settings); saved = true; } catch (err) { console.warn('IndexedDB save failed:', err); }
+      try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings)); saved = true; } catch (err) { console.warn('localStorage save failed:', err); }
+      if (!saved) showToast('Browser storage could not save these settings. Try a smaller cover image.', 'error');
+      return saved;
+    }
+
+    // Save Bookings to localStorage
+    function persistBookings() {
+      try {
+        localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
+        return true;
+      } catch (err) {
+        showToast('Browser storage full. Could not save booking.', 'error');
+        return false;
+      }
+    }
+
+    // Synchronize State across all Views
+    function syncUI() {
+      const displayTitle = settings.movieName || 'Your Movie Name';
+      const displayDate = formatDisplayDate(settings.date);
+      const displayTime = formatDisplayTime(settings.time);
+      const displayLocation = settings.location || 'Location not set';
+      const displayDesc = settings.description || '';
+
+      // Home View
+      document.getElementById('homeMovieName').textContent = displayTitle;
+      document.getElementById('fallbackPosterTitle').textContent = displayTitle;
+      document.getElementById('homeMovieDate').textContent = displayDate;
+      document.getElementById('homeMovieTime').textContent = displayTime;
+      document.getElementById('homeMovieLocation').textContent = displayLocation;
+
+      const descEl = document.getElementById('homeMovieDescription');
+      if (displayDesc) {
+        descEl.textContent = displayDesc;
+        descEl.classList.remove('hidden');
+      } else {
+        descEl.classList.add('hidden');
+      }
+
+      // Owner voice announcement on the public home screen
+      const voiceCard = document.getElementById('homeVoiceAnnouncement');
+      const voicePlayer = document.getElementById('homeVoicePlayer');
+      if (voiceRecordingUrl) {
+        voicePlayer.src = voiceRecordingUrl;
+        voiceCard.classList.remove('hidden');
+      } else {
+        voicePlayer.removeAttribute('src');
+        voiceCard.classList.add('hidden');
+      }
+
+      const youtubeBtn = document.getElementById('homeYoutubeTrailerBtn');
+      const youtubeCover = document.getElementById('homeYoutubeTrailerCover');
+      const trailerId = getYoutubeVideoId(settings.trailerUrl);
+      if (youtubeBtn) youtubeBtn.classList.toggle('hidden', !trailerId);
+      if (youtubeCover && trailerId) {
+        youtubeCover.src = settings.trailerCoverUrl || `https://img.youtube.com/vi/${trailerId}/hqdefault.jpg`;
+        youtubeCover.onerror = () => { youtubeCover.src = `https://img.youtube.com/vi/${trailerId}/mqdefault.jpg`; };
+      }
+
+      // Poster Image or SVG Fallback
+      const posterImg = document.getElementById('homeMoviePoster');
+      const fallbackBox = document.getElementById('posterSvgFallback');
+      if (settings.posterUrl && settings.posterUrl.trim() !== '') {
+        posterImg.src = settings.posterUrl;
+        posterImg.classList.remove('hidden');
+        fallbackBox.classList.add('hidden');
+        posterImg.onerror = () => {
+          posterImg.classList.add('hidden');
+          fallbackBox.classList.remove('hidden');
+        };
+      } else {
+        posterImg.classList.add('hidden');
+        fallbackBox.classList.remove('hidden');
+      }
+
+      // Full Movie Card on Home Screen (visible when full movie file is loaded)
+      const fullMovieCard = document.getElementById('fullMovieHomeCard');
+      if (sessionFullMovieBlob) {
+        fullMovieCard.classList.remove('hidden');
+        document.getElementById('homeMovieFileNameBadge').textContent = settings.movieFileName || 'Full Movie.mp4';
+      } else {
+        fullMovieCard.classList.add('hidden');
+      }
+
+      // Render Dynamic Guest Roster
+      renderRoster();
+
+      // Update Active Ticket View if open
+      if (activeTicket) {
+        populateTicketView(activeTicket);
+      }
+
+      // Refresh Owner Bookings Table
+      refreshBookingsTable(false);
+    }
+
+    // Render Dynamic Guest Roster List
+    function renderRoster() {
+      const listEl = document.getElementById('guestRosterList');
+      listEl.innerHTML = '';
+
+      const namesList = settings.names || DEFAULT_GUEST_NAMES;
+      document.getElementById('rosterSubtitle').textContent = `Guest List • ${namesList.length} VIP Seats`;
+
+      namesList.forEach((name, idx) => {
+        const seatNum = idx + 1;
+        const seatStr = String(seatNum).padStart(2, '0');
+        const existingBooking = bookings.find((b) => b.seat === seatNum);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => handleGuestSelection(name, seatNum);
+        btn.className = existingBooking
+          ? 'w-full glass-card border-emerald-500/35 bg-emerald-950/15 hover:border-emerald-400/60 active:scale-[0.985] rounded-2xl px-4 py-3.5 flex items-center justify-between transition group'
+          : 'w-full glass-card hover:border-crimson/60 active:scale-[0.985] rounded-2xl px-4 py-3.5 flex items-center justify-between transition group';
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl shrink-0 ${existingBooking ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-crimson/15 border-crimson/35 text-red-400 group-hover:bg-crimson group-hover:text-white'} border font-mono text-xs font-bold flex items-center justify-center transition">
+              ${seatStr}
+            </span>
+            <div class="text-left min-w-0">
+              <span class="text-sm font-bold text-white tracking-tight block truncate">${escapeHtml(name)}</span>
+              ${existingBooking ? '<span class="text-[10px] font-mono text-emerald-400 block">Booked • Tap to view ticket</span>' : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-mono font-semibold ${existingBooking ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30' : 'text-notice bg-notice-muted border-notice-border'} border px-2.5 py-1 rounded-lg">
+              ${existingBooking ? `Booked #${seatNum}` : `Seat No - ${seatNum}`}
+            </span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        `;
+        listEl.appendChild(btn);
+      });
+    }
+
+    // Handle Guest Selection & Seat Locking
+    function handleGuestSelection(name, seat) {
+      const existing = bookings.find((b) => b.seat === seat);
+      if (existing) {
+        activeTicket = existing;
+        populateTicketView(existing);
+        navigateTo('view-ticket');
+        showToast(`Seat No. ${seat} is already booked for ${existing.name}. Showing pass.`);
+        return;
+      }
+
+      const newBooking = {
+        name,
+        seat,
+        movieTitle: settings.movieName || 'Your Movie Name',
+        movieDate: formatDisplayDate(settings.date),
+        movieTime: formatDisplayTime(settings.time),
+        movieLocation: settings.location || 'Location not set',
+        bookedAt: new Date().toLocaleString()
+      };
+
+      bookings.push(newBooking);
+      if (!persistBookings()) {
+        bookings.pop();
+        return;
+      }
+
+      activeTicket = newBooking;
+      renderRoster();
+      refreshBookingsTable(false);
+      populateTicketView(newBooking);
+      navigateTo('view-ticket');
+      showToast(`Seat No. ${seat} reserved for ${name}!`);
+    }
+
+    // Populate Perforated Ticket View
+    function populateTicketView(ticket) {
+      const seatPadded = String(ticket.seat).padStart(2, '0');
+      document.getElementById('ticketMovieTitle').textContent = settings.movieName || ticket.movieTitle;
+      document.getElementById('ticketSeatBadge').textContent = seatPadded;
+      document.getElementById('ticketGuestName').textContent = ticket.name;
+      document.getElementById('ticketSeatLabel').textContent = `Seat No - ${ticket.seat}`;
+      document.getElementById('ticketDate').textContent = formatDisplayDate(settings.date);
+      document.getElementById('ticketTime').textContent = formatDisplayTime(settings.time);
+      document.getElementById('ticketLocation').textContent = settings.location || ticket.movieLocation || 'Location not set';
+      document.getElementById('ticketSerialCode').textContent = `VIP-PASS-0${seatPadded}-2026`;
+    }
+
+    // Generate Print-Ready High-Resolution JPG Ticket via HTML5 Canvas
+    function downloadTicketJPG() {
+      if (!activeTicket) return;
+
+      const canvas = document.getElementById('ticketExportCanvas');
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = 1080;
+      canvas.height = 600;
+
+      // Deep Obsidian Base
+      ctx.fillStyle = '#0B0D12';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Card Container
+      ctx.fillStyle = '#141821';
+      ctx.beginPath();
+      ctx.roundRect(28, 28, canvas.width - 56, canvas.height - 56, 28);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Top Crimson & Gold Accent Bar
+      const grad = ctx.createLinearGradient(28, 28, canvas.width - 28, 28);
+      grad.addColorStop(0, '#DC2626');
+      grad.addColorStop(0.5, '#F59E0B');
+      grad.addColorStop(1, '#DC2626');
+      ctx.fillStyle = grad;
+      ctx.fillRect(28, 28, canvas.width - 56, 10);
+
+      // Top Label
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = 'bold 20px "JetBrains Mono", monospace';
+      ctx.fillText('NOIR CINEMA • ADMIT ONE • FREE VIP PASS', 72, 90);
+
+      // Movie Title
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 42px "Plus Jakarta Sans", sans-serif';
+      const titleText = settings.movieName || activeTicket.movieTitle;
+      const cleanTitle = titleText.length > 26 ? titleText.substring(0, 26) + '...' : titleText;
+      ctx.fillText(cleanTitle, 72, 148);
+
+      // Guest Name
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = 'bold 17px "JetBrains Mono", monospace';
+      ctx.fillText('GUEST NAME', 72, 212);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(activeTicket.name, 72, 252);
+
+      // Date & Time
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = 'bold 17px "JetBrains Mono", monospace';
+      ctx.fillText('DATE', 72, 315);
+      ctx.fillText('TIME', 360, 315);
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 26px "JetBrains Mono", monospace';
+      ctx.fillText(formatDisplayDate(settings.date), 72, 352);
+      ctx.fillText(formatDisplayTime(settings.time), 360, 352);
+
+      // Venue / Location
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = 'bold 17px "JetBrains Mono", monospace';
+      ctx.fillText('VENUE / LOCATION', 72, 412);
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+      const locText = settings.location || 'Location not set';
+      const cleanLoc = locText.length > 52 ? locText.substring(0, 52) + '...' : locText;
+      ctx.fillText(cleanLoc, 72, 444);
+
+      // Perforated Vertical Tear Line
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(740, 52);
+      ctx.lineTo(740, canvas.height - 52);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Perforation Notches Top & Bottom
+      ctx.fillStyle = '#0B0D12';
+      ctx.beginPath();
+      ctx.arc(740, 28, 22, 0, Math.PI * 2);
+      ctx.arc(740, canvas.height - 28, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Right Stub: Seat Highlight Box
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      ctx.roundRect(785, 95, 225, 165, 22);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 18px "JetBrains Mono", monospace';
+      ctx.fillText('SEAT NUMBER', 832, 142);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 48px "JetBrains Mono", monospace';
+      ctx.fillText(`NO - ${activeTicket.seat}`, 815, 208);
+
+      // Right Stub: Serial & Specs
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = 'bold 18px "JetBrains Mono", monospace';
+      ctx.fillText('2440p VIP SCREEN', 808, 325);
+      ctx.fillText('7.1 DOLBY ATMOS', 812, 358);
+
+      const seatPadded = String(activeTicket.seat).padStart(2, '0');
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 16px "JetBrains Mono", monospace';
+      ctx.fillText(`VIP-PASS-0${seatPadded}-2026`, 805, 435);
+
+      // Footer
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = '600 17px "JetBrains Mono", monospace';
+      ctx.fillText('2440 pixels (VIP) Screen  •  7.1 Dolby Atmos Audio  •  Please keep this ticket', 72, 522);
+
+      // Download Trigger
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+      const link = document.createElement('a');
+      link.download = `VIP_Ticket_${activeTicket.name}_Seat_${activeTicket.seat}.jpg`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast(`Ticket downloaded for ${activeTicket.name} — Seat No. ${activeTicket.seat}`);
+    }
+
+    // Navigation Controller
+    function navigateTo(viewId) {
+      ['view-home', 'view-roster', 'view-ticket', 'view-owner-panel'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getYoutubeVideoId(rawUrl) {
+      try {
+        const u = new URL((rawUrl || '').trim());
+        let id = '';
+        if (u.hostname === 'youtu.be' || u.hostname.endsWith('.youtu.be')) id = u.pathname.split('/').filter(Boolean)[0] || '';
+        else if (u.hostname.includes('youtube.com')) {
+          if (u.pathname === '/watch') id = u.searchParams.get('v') || '';
+          else if (/^\/(embed|shorts)\//.test(u.pathname)) id = u.pathname.split('/')[2] || '';
+        }
+        return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+      } catch (_) { return ''; }
+    }
+    function openYoutubeTrailer() {
+      const id = getYoutubeVideoId(settings.trailerUrl);
+      if (!id) { showToast('Owner has not added a valid YouTube trailer link yet.', 'warning'); return; }
+      window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener');
+    }
+
+    // Theater Video Modal (Trailer or Full Movie)
+    function openVideoModal(type) {
+      const modal = document.getElementById('videoPlayerModal');
+      const video = document.getElementById('theaterVideoElement');
+      const placeholder = document.getElementById('noVideoPlaceholder');
+      const badge = document.getElementById('modalVideoBadge');
+      const title = document.getElementById('modalVideoTitle');
+
+      const isFullMovie = type === 'fullMovie';
+      badge.textContent = isFullMovie ? 'Full Feature Screening' : '1080p Full HD Trailer';
+      title.textContent = isFullMovie
+        ? (settings.movieFileName || `${settings.movieName} — Full Movie`)
+        : `${settings.movieName} — Trailer`;
+      const sourceUrl = isFullMovie ? (sessionFullMovieBlob || '') : '';
+
+      video.pause();
+      video.onerror = () => {
+        video.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        placeholder.innerHTML = '<p class="text-xs font-bold text-red-300">This video format or codec is not supported by this browser</p><p class="text-[11px] text-slate-400 mt-1">Try converting the video to MP4 (H.264 video + AAC audio), then upload it again. Use a direct video-file URL; sharing-page links may not work.</p>';
+      };
+      if (!sourceUrl) {
+        video.removeAttribute('src');
+        video.classList.add('hidden');
+        placeholder.innerHTML = '<p class="text-xs font-bold text-slate-300">No trailer uploaded yet</p><p class="text-[11px] text-slate-500 mt-1">Open Owner Console → YouTube Trailer Link → Choose Video, then Save Changes.</p>';
+        placeholder.classList.remove('hidden');
+        modal.classList.remove('hidden');
+        return;
+      }
+      placeholder.classList.add('hidden');
+      video.classList.remove('hidden');
+      video.src = sourceUrl;
+      video.load();
+      modal.classList.remove('hidden');
+      const playAttempt = video.play();
+      if (playAttempt && typeof playAttempt.catch === 'function') playAttempt.catch(() => {});
+    }
+
+    function closeVideoModal() {
+      const modal = document.getElementById('videoPlayerModal');
+      const video = document.getElementById('theaterVideoElement');
+      video.pause();
+      modal.classList.add('hidden');
+    }
+
+    // Owner Authentication Modal
+    function openOwnerModal() {
+      document.getElementById('pinInputBox').value = '';
+      document.getElementById('pinErrorLabel').classList.add('hidden');
+      document.getElementById('ownerPinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pinInputBox').focus(), 80);
+    }
+
+    function closeOwnerModal() {
+      document.getElementById('ownerPinModal').classList.add('hidden');
+    }
+
+    function unlockOwnerConsole() {
+      const entered = document.getElementById('pinInputBox').value.trim();
+      if (entered === settings.ownerPassword) {
+        closeOwnerModal();
+        hydrateOwnerForm();
+        navigateTo('view-owner-panel');
+      } else {
+        document.getElementById('pinErrorLabel').classList.remove('hidden');
+      }
+    }
+
+    // Populate Owner Form with Current Settings
+    function hydrateOwnerForm() {
+      document.getElementById('ownerInputName').value = settings.movieName || '';
+      document.getElementById('ownerInputDate').value = settings.date || '';
+      document.getElementById('ownerInputTime').value = settings.time || '';
+      document.getElementById('ownerInputLocation').value = settings.location || '';
+      document.getElementById('ownerInputDescription').value = settings.description || '';
+      document.getElementById('ownerInputPoster').value = settings.posterUrl || '';
+      document.getElementById('ownerInputTrailer').value = settings.trailerUrl || '';
+      document.getElementById('ownerInputTrailerCover').value = settings.trailerCoverUrl || '';
+      const trailerCoverPreview = document.getElementById('ownerTrailerCoverPreview');
+      if (settings.trailerCoverUrl) { trailerCoverPreview.src = settings.trailerCoverUrl; trailerCoverPreview.classList.remove('hidden'); } else { trailerCoverPreview.classList.add('hidden'); }
+      document.getElementById('ownerInputMovieFileName').value = settings.movieFileName || '';
+      document.getElementById('ownerInputNames').value = (settings.names || DEFAULT_GUEST_NAMES).join('\n');
+      document.getElementById('ownerInputNewPin').value = '';
+      updateOwnerNameCount();
+      refreshBookingsTable(false);
+    }
+
+    function updateOwnerNameCount() {
+      const lines = document.getElementById('ownerInputNames').value
+        .split(/\r?\n/)
+        .map((n) => n.trim())
+        .filter(Boolean);
+      document.getElementById('ownerNameCountBadge').textContent = `${lines.length} Guest${lines.length === 1 ? '' : 's'}`;
+    }
+
+    // Voice recording is saved in this browser using IndexedDB.
+    function openVoiceDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open('noir_cinema_voice_db', 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains('recordings')) request.result.createObjectStore('recordings');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveVoiceBlob(blob) {
+      const db = await openVoiceDatabase();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('recordings', 'readwrite');
+        tx.objectStore('recordings').put(blob, 'ownerVoice');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+
+    async function loadSavedVoiceRecording() {
+      try {
+        const db = await openVoiceDatabase();
+        const blob = await new Promise((resolve, reject) => {
+          const req = db.transaction('recordings', 'readonly').objectStore('recordings').get('ownerVoice');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        if (blob) setVoiceRecording(blob, false);
+      } catch (err) { console.warn('Voice recording could not be loaded:', err); }
+    }
+
+    function setVoiceRecording(blob, showMessage = true) {
+      voiceRecordingBlob = blob;
+      if (voiceRecordingUrl) URL.revokeObjectURL(voiceRecordingUrl);
+      voiceRecordingUrl = URL.createObjectURL(blob);
+      const preview = document.getElementById('ownerVoicePreview');
+      preview.src = voiceRecordingUrl;
+      preview.classList.remove('hidden');
+      const link = document.getElementById('voiceDownloadLink');
+      link.href = voiceRecordingUrl;
+      link.classList.remove('hidden');
+      document.getElementById('voiceDeleteBtn').classList.remove('hidden');
+      document.getElementById('voiceRecordStatus').textContent = 'Voice recording ready and saved in this browser.';
+      if (showMessage) showToast('Voice message saved and shown on the home screen.');
+      syncUI();
+    }
+
+    async function startVoiceRecording() {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        showToast('Voice recording is not supported in this browser.', 'error');
+        return;
+      }
+      try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        voiceChunks = [];
+        voiceRecorder = new MediaRecorder(voiceStream);
+        voiceRecorder.ondataavailable = (event) => { if (event.data.size) voiceChunks.push(event.data); };
+        voiceRecorder.onstop = async () => {
+          const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+          voiceStream?.getTracks().forEach(track => track.stop());
+          voiceStream = null;
+          try { await saveVoiceBlob(blob); } catch (err) { console.warn(err); }
+          setVoiceRecording(blob);
+          document.getElementById('voiceRecordBtn').disabled = false;
+          document.getElementById('voiceStopBtn').disabled = true;
+        };
+        voiceRecorder.start();
+        document.getElementById('voiceRecordBtn').disabled = true;
+        document.getElementById('voiceStopBtn').disabled = false;
+        document.getElementById('voiceRecordStatus').textContent = 'Recording… tap Stop Recording when finished.';
+      } catch (err) {
+        showToast('Microphone permission was not granted.', 'error');
+      }
+    }
+
+    function stopVoiceRecording() {
+      if (voiceRecorder && voiceRecorder.state !== 'inactive') voiceRecorder.stop();
+    }
+
+    async function deleteVoiceRecording() {
+      try {
+        const db = await openVoiceDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('recordings', 'readwrite');
+          tx.objectStore('recordings').delete('ownerVoice');
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (err) { console.warn(err); }
+      if (voiceRecordingUrl) URL.revokeObjectURL(voiceRecordingUrl);
+      voiceRecordingUrl = null;
+      voiceRecordingBlob = null;
+      document.getElementById('ownerVoicePreview').classList.add('hidden');
+      document.getElementById('voiceDownloadLink').classList.add('hidden');
+      document.getElementById('voiceDeleteBtn').classList.add('hidden');
+      document.getElementById('voiceRecordStatus').textContent = 'No voice recording yet.';
+      syncUI();
+      showToast('Voice recording deleted.');
+    }
+
+    // Device File Uploads in Owner Console
+    function handlePosterUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('ownerInputPoster').value = ev.target.result;
+        showToast('Cover picture loaded — tap Save Changes');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleTrailerCoverUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Choose an image file for the trailer cover.', 'error'); e.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        document.getElementById('ownerInputTrailerCover').value = dataUrl;
+        const preview = document.getElementById('ownerTrailerCoverPreview');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        showToast('YouTube trailer cover selected — tap Save Changes');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleTrailerUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const videoExtensions = /\.(mp4|m4v|mov|mkv|avi|webm|wmv|flv|3gp|mpg|mpeg|m2ts|mts|ts|ogv)$/i;
+      if (!(file.type.startsWith('video/') || videoExtensions.test(file.name))) {
+        showToast('Choose a supported video file.', 'error');
+        e.target.value = '';
+        return;
+      }
+      if (sessionTrailerBlob) URL.revokeObjectURL(sessionTrailerBlob);
+      sessionTrailerBlob = URL.createObjectURL(file);
+
+      const indicator = document.getElementById('trailerUploadIndicator');
+      indicator.textContent = `Checking ${file.name}…`;
+      indicator.classList.remove('hidden');
+      const probe = document.createElement('video');
+      probe.preload = 'metadata';
+      probe.onloadedmetadata = () => {
+        const mins = Math.floor(probe.duration / 60);
+        const secs = Math.floor(probe.duration % 60).toString().padStart(2, '0');
+        const fullHD = probe.videoWidth >= 1920 && probe.videoHeight >= 1080;
+        indicator.textContent = `✓ ${file.name}  •  ${probe.videoWidth}×${probe.videoHeight}  •  ${mins}:${secs}  •  ${fullHD ? '1080p Full HD' : 'Below 1080p — upload a 1920×1080 file for Full HD'}`;
+        URL.revokeObjectURL(probe.src);
+        syncUI();
+      };
+      probe.onerror = () => {
+        indicator.textContent = `⚠ ${file.name} was selected, but this browser cannot read its format/codec. Convert it to MP4 (H.264 + AAC) and upload again.`;
+        URL.revokeObjectURL(probe.src);
+      };
+      probe.src = sessionTrailerBlob;
+      syncUI();
+      showToast('Trailer selected. Check the format and duration, then tap Save Changes.');
+    }
+
+    function handleFullMovieUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (sessionFullMovieBlob) URL.revokeObjectURL(sessionFullMovieBlob);
+      sessionFullMovieBlob = URL.createObjectURL(file);
+
+      const fileNameInput = document.getElementById('ownerInputMovieFileName');
+      if (!fileNameInput.value.trim()) {
+        fileNameInput.value = file.name;
+      }
+
+      const indicator = document.getElementById('fullMovieUploadIndicator');
+      indicator.textContent = `Loaded movie: ${file.name}`;
+      indicator.classList.remove('hidden');
+      showToast('Full movie loaded — tap Save Changes');
+    }
+
+    // Save All Owner Console Settings
+    function saveOwnerSettings() {
+      const editedNames = document.getElementById('ownerInputNames').value
+        .split(/\r?\n/)
+        .map((n) => n.trim())
+        .filter(Boolean);
+
+      if (!editedNames.length) {
+        showToast('Please enter at least one booking name.', 'error');
+        return;
+      }
+
+      if (new Set(editedNames.map((n) => n.toLowerCase())).size !== editedNames.length) {
+        showToast('Each guest name must be unique. Remove duplicates.', 'error');
+        return;
+      }
+
+      settings.movieName = document.getElementById('ownerInputName').value.trim() || 'Your Movie Name';
+      settings.date = document.getElementById('ownerInputDate').value;
+      settings.time = document.getElementById('ownerInputTime').value;
+      settings.location = document.getElementById('ownerInputLocation').value.trim();
+      settings.description = document.getElementById('ownerInputDescription').value.trim();
+      settings.posterUrl = document.getElementById('ownerInputPoster').value.trim();
+      settings.trailerUrl = document.getElementById('ownerInputTrailer').value.trim();
+      settings.trailerCoverUrl = document.getElementById('ownerInputTrailerCover').value.trim();
+      if (settings.trailerUrl && !getYoutubeVideoId(settings.trailerUrl)) {
+        showToast('Please enter a valid YouTube video link.', 'error');
+        return;
+      }
+      settings.movieFileName = document.getElementById('ownerInputMovieFileName').value.trim();
+      settings.names = editedNames;
+
+      const newPass = document.getElementById('ownerInputNewPin').value.trim();
+      if (newPass) {
+        settings.ownerPassword = newPass;
+      }
+
+      persistSettings().then((saved) => {
+        if (saved) showToast('அனைத்து விவரங்களும் சேமிக்கப்பட்டது. மீண்டும் திறந்தாலும் இருக்கும்!');
+      });
+      syncUI();
+      document.getElementById('ownerInputNewPin').value = '';
+      showToast('Movie details & guest list updated!');
+    }
+
+    // Refresh Booking Records Table
+    function refreshBookingsTable(notify) {
+      const tbody = document.getElementById('bookingRecordsBody');
+      const countBadge = document.getElementById('bookingCountBadge');
+      if (!tbody || !countBadge) return;
+
+      countBadge.textContent = bookings.length;
+
+      if (!bookings.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 px-4 text-center text-slate-400 font-mono text-[11px]">No bookings yet.</td></tr>';
+      } else {
+        tbody.innerHTML = bookings.map((b) => `
+          <tr class="hover:bg-white/[0.03] transition">
+            <td class="py-2.5 px-3 font-bold text-white">${escapeHtml(b.name)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-gold font-bold">#${escapeHtml(b.seat)}</td>
+            <td class="py-2.5 px-2.5 font-mono text-[11px] text-slate-300">${escapeHtml(b.movieDate || 'Not set')}</td>
+            <td class="py-2.5 px-2.5 font-mono text-[11px] text-slate-300">${escapeHtml(b.movieTime || 'Not set')}</td>
+            <td class="py-2.5 px-3 font-mono text-[10px] text-slate-400">${escapeHtml(b.bookedAt || '')}</td>
+          </tr>
+        `).join('');
+      }
+
+      if (notify) {
+        showToast('Booking records refreshed');
+      }
+    }
+
+    // Custom Confirmation Modal Helpers (Replaces native confirm())
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmActionModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmActionModal').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById('confirmModalProceedBtn').addEventListener('click', () => {
+      const cb = pendingConfirmCallback;
+      closeConfirmModal();
+      if (typeof cb === 'function') cb();
+    });
+
+    function requestResetDemo() {
+      openConfirmModal(
+        'Reset Demo Settings?',
+        'This will restore the default movie title, venue, password (1234), and 10-guest seating list.',
+        () => {
+          if (sessionTrailerBlob) {
+            URL.revokeObjectURL(sessionTrailerBlob);
+            sessionTrailerBlob = null;
+          }
+          if (sessionFullMovieBlob) {
+            URL.revokeObjectURL(sessionFullMovieBlob);
+            sessionFullMovieBlob = null;
+          }
+          settings = { ...DEFAULT_SETTINGS, names: [...DEFAULT_GUEST_NAMES] };
+          localStorage.removeItem(SETTINGS_STORAGE_KEY);
+          document.getElementById('fullMovieUploadIndicator').classList.add('hidden');
+          hydrateOwnerForm();
+          syncUI();
+          showToast('Demo settings restored');
+        }
+      );
+    }
+
+    function requestClearBookings() {
+      if (!bookings.length) {
+        showToast('No booking records to clear.');
+        return;
+      }
+      openConfirmModal(
+        'Clear All Booking Records?',
+        'All reserved seats will be unlocked and deleted from this browser. This cannot be undone.',
+        () => {
+          bookings = [];
+          activeTicket = null;
+          localStorage.removeItem(BOOKINGS_STORAGE_KEY);
+          syncUI();
+          showToast('All booking records have been cleared');
+        }
+      );
+    }
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(text, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const dot = document.getElementById('toastDot');
+      document.getElementById('toastMessage').textContent = text;
+
+      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+        type === 'error' ? 'bg-red-500' : type === 'warning' ? 'bg-amber-400' : 'bg-emerald-400'
+      );
+
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
